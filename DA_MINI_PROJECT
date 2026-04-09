@@ -1,0 +1,59 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import networkx as nx
+print("Loading dataset...")
+df = pd.read_csv("creditcard.csv")
+print("\nDataset Loaded Successfully")
+print("Shape of dataset:", df.shape)
+print(df.head())
+df["Hour"] = df["Time"] // 3600
+print("\nClass Distribution:")
+print(df["Class"].value_counts())
+fraud = df[df["Class"] == 1]
+normal = df[df["Class"] == 0]
+print("\nFraud transactions:", len(fraud))
+print("Normal transactions:", len(normal))
+plt.figure()
+sns.countplot(x="Class", data=df)
+plt.title("Fraud vs Normal Transactions")
+plt.xticks([0,1], ["Normal", "Fraud"])
+plt.show()
+plt.figure()
+sns.histplot(normal["Amount"], bins=50, label="Normal", kde=True)
+sns.histplot(fraud["Amount"], bins=50, label="Fraud", kde=True)
+plt.legend()
+plt.title("Transaction Amount Distribution")
+plt.show()
+hourly = df.groupby(["Hour","Class"]).size().unstack()
+hourly.plot(marker='o')
+plt.title("Fraud Occurrence by Hour")
+plt.ylabel("Transactions")
+plt.show()
+plt.figure(figsize=(10,8))
+corr = df.corr()
+sns.heatmap(corr, cmap="coolwarm", linewidths=0.5)
+plt.title("Feature Correlation Heatmap")
+plt.show()
+fraud_hour = fraud.groupby("Hour")["Amount"].sum()
+plt.figure()
+fraud_hour.plot(marker='o')
+plt.title("Fraud Amount Trend Over Time")
+plt.ylabel("Total Fraud Amount")
+plt.show()
+print("\nCreating Fraud Network Graph...")
+sample = fraud.head(50)
+G = nx.Graph()
+for i in range(len(sample)):
+    G.add_node(i, amount=sample.iloc[i]["Amount"])
+for i in range(len(sample)):
+    for j in range(i+1, len(sample)):
+        if abs(sample.iloc[i]["Amount"] - sample.iloc[j]["Amount"]) < 5:
+            G.add_edge(i, j)
+plt.figure(figsize=(8,6))
+pos = nx.spring_layout(G)
+nx.draw(G, pos, with_labels=True, node_size=300)
+plt.title("Fraud Transaction Network")
+plt.show()
+print("\n🎉 Project Execution Completed Successfully!")
